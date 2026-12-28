@@ -1,6 +1,5 @@
 ### EX8 Web Scraping On E-commerce platform using BeautifulSoup
-### Name: ABDULRAWOOF
-### Reg. No: 212224230003
+### DATE: 29-11-2026
 ### AIM: To perform Web Scraping on Amazon using (beautifulsoup) Python.
 ### Description: 
 <div align = "justify">
@@ -26,76 +25,117 @@ One can search, navigate, and modify data using a parser. It’s versatile and s
 8) Visualize Product Data using a Bar Chart
 
 ### Program:
-```
-from bs4 import BeautifulSoup
-import time
+
+```python
+
 import requests
+from bs4 import BeautifulSoup
+import re
 import matplotlib.pyplot as plt
 
-query = input("Enter the query to search: ").lower().strip()
-pages = int(input("Enter number of pages to traverse: "))
-base_url = "https://webscraper.io/test-sites/e-commerce/static/computers/laptops?page="
-found = []
+def convert_price_to_float(price):
+    # Remove currency symbols and commas, and then convert to float
+    price = re.sub(r'[^\d.]', '', price)
+    return float(price) if price else 0.0
 
-for page in range(1, pages + 1):
-    url = base_url + str(page)
-    print(f"\nChecking Page {page}...")
-    response = requests.get(url)
+def get_amazon_products(search_query):
+    base_url = 'https://www.amazon.in'
+    headers = {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36'
+    }
+
+    search_query = search_query.replace(' ', '+')
+    url = f'{base_url}/s?k={search_query}'
+
+    response = requests.get(url, headers=headers)
+    products_data = []
+
     if response.status_code == 200:
-        soup = BeautifulSoup(response.text, "html.parser")
-        product = soup.find_all("div", class_="thumbnail")
-        for i in product:
-            title = i.find("a", class_="title").text.strip().lower()
-            if query in title:
-                price = i.find("h4", class_="price").text.strip()
-                desc = i.find("p", class_="description").text.strip()
-                rating = i.find("p", {"data-rating": True})["data-rating"]
-                review = i.find("span", itemprop="reviewCount").text.strip()
-                found.append({"title": title,"price": price,"desc": desc,"rating": rating,"review": review})
-        time.sleep(1)
-    else:
-        print("Failed to load page:", page)
+        soup = BeautifulSoup(response.content, 'html.parser')
 
-print("\nResults Found:", len(found))
-print()
-j = 1
-for ii in found:
-    print("Product:", j)
- j += 1
-    print("Title :", ii["title"])
-    print("Price :", ii["price"])
-    print("Desc :", ii["desc"])
-    print("Rating :", ii["rating"])
-    print("Review :", ii["review"])
-    print()
+        products = soup.find_all('div', {'data-component-type': 's-search-result'})
 
-if found:
-    product_names = []
-    product_prices = []
-    for item in found:
-        product_names.append(item["title"])
-        product_prices.append(float(item["price"].replace("$","")))
-    plt.figure(figsize=(12,8))
-    plt.bar(product_names, product_prices)
-    plt.xlabel("Product Name")
-    plt.ylabel("Price ($)")
-    plt.title("Laptop Prices from Web Scraping")
+        for product in products:
+            name_tag = product.find('h2')
+            price_tag = product.find('span', class_='a-price-whole')
+
+            if name_tag and price_tag:
+                product_name = name_tag.get_text(strip=True)
+                product_price = price_tag.get_text(strip=True)
+
+                products_data.append({
+                    'Product': product_name,
+                    'Price': product_price
+                })
+
+    return sorted(products_data, key=lambda x: convert_price_to_float(x['Price']))
+
+
+search_query = input('Enter product to search on Amazon: ')
+products = get_amazon_products(search_query)
+
+# Display product data
+if products:
+    print("\nProducts found:")
+    print("-" * 70)
+
+    for product in products:
+        print(f"Product: {product['Product']}")
+        print(f"Price: ₹{product['Price']}")
+        print("-" * 70)
+
+    # Displaying product data using a bar chart
+    product_names = [
+        product['Product'][:30] if len(product['Product']) > 30
+        else product['Product']
+        for product in products
+    ]
+
+    product_prices = [
+        convert_price_to_float(product['Price'])
+        for product in products
+    ]
+
+    plt.figure(figsize=(10, 6))
+    plt.barh(
+        range(len(product_prices)),
+        product_prices,
+        color='blue'
+    )
+
+    plt.xlabel('Price')
+    plt.ylabel('Product')
+    plt.title(
+        f'Products and their Prices on Amazon for '
+        f'{search_query.capitalize()} (Ascending Order)'
+    )
+
+    plt.yticks(
+        range(len(product_prices)),
+        product_names
+    )
+
     plt.tight_layout()
     plt.show()
+
 else:
-    print("No products found to plot")
+    print('No products found.')
 
 
 ```
 
 ### Output:
 
-<img width="639" height="934" alt="Screenshot 2026-08-17 110956" src="https://github.com/user-attachments/assets/8c19f32a-c7f2-4892-9ac7-b436b4170b26" />
 
-<img width="1047" height="717" alt="Screenshot 2026-08-17 111016" src="https://github.com/user-attachments/assets/b2bb3cdb-8e3b-4c4c-bedc-2de2fc454e28" />
+<img width="1805" height="982" alt="image" src="https://github.com/user-attachments/assets/fae94b27-4ea0-4246-b971-4c0e2cb8c2ea" />
+
+
+
+<img width="1231" height="731" alt="image" src="https://github.com/user-attachments/assets/6f81f28d-882c-4ca2-b6c6-c36f194da97a" />
+
+
 
 ### Result:
-Thus, We had Successfully implemented the Web Scraping on a E-commerce platform using (beautifulsoup) Python.
 
-
+Thus Web Scraping on Amazon using (beautifulsoup) Python is implemented.
 
